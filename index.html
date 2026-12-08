@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f1e8">
+    <title>meshdrums</title>
+  </head>
+  <body>
+    <main class="instrument">
+      <header class="masthead">
+        <h1>meshdrums<span>.</span></h1>
+        <div class="transport" role="group" aria-label="Транспорт">
+          <label class="tempo">BPM
+            <input id="tempo" type="number" min="45" max="200" step="1" value="120" inputmode="numeric">
+          </label>
+          <button id="play" class="primary" type="button" aria-pressed="false">Пуск</button>
+          <button id="export" type="button">Скачать WAV</button>
+          <button id="take" type="button" aria-pressed="false" disabled><span aria-hidden="true" class="record-dot"></span><span id="take-label">Записать дубль</span></button>
+        </div>
+      </header>
+      <p id="status" class="status" role="status"></p>
+      <section class="sequencer" aria-labelledby="sequencer-title">
+        <div class="section-head">
+          <div>
+            <h2 id="sequencer-title">Секвенсор</h2>
+            <p class="kit">8 дорожек <span aria-hidden="true">/</span> 16 шагов</p>
+          </div>
+          <label class="density">Плотность
+            <input id="density" type="range" min="5" max="90" value="35">
+            <output id="density-value" for="density">35%</output>
+          </label>
+        </div>
+        <div class="sequencer-scroll">
+          <div class="steps" id="steps" role="group" aria-label="Шаги драм-кита"></div>
+        </div>
+        <div class="sequence-tools">
+          <div class="tool-group" role="group" aria-label="Действия для выбранного ряда">
+            <span id="row-title">Бочка</span>
+            <button id="random-row" type="button" aria-label="Рандом ряда">Рандом</button>
+            <button id="reverse-row" type="button" aria-label="Реверс ряда">Реверс</button>
+          </div>
+          <div class="tool-group" role="group" aria-label="Действия для всего паттерна">
+            <span>Весь паттерн</span>
+            <button id="random-all" type="button" aria-label="Рандом всего паттерна">Рандом</button>
+            <button id="reverse-all" type="button" aria-label="Реверс всего паттерна">Реверс</button>
+          </div>
+        </div>
+        <div class="track-tools" role="group" aria-labelledby="track-title">
+          <strong id="track-title">Бочка</strong>
+          <label>Источник
+            <select id="track-source">
+              <option value="sample">TR‑909</option>
+              <option value="synth">Faust</option>
+            </select>
+          </label>
+          <label>Pitch
+            <input id="track-pitch" type="range" min="-12" max="12" step="0.1" value="0">
+            <output id="track-pitch-value" for="track-pitch">0 пт</output>
+          </label>
+          <div id="synth-controls" class="synth-controls" hidden>
+            <label>Decay <input id="track-decay" type="range" min="0" max="1" step=".01"></label>
+            <label>Tone <input id="track-tone" type="range" min="0" max="1" step=".01"></label>
+            <label><span id="track-color-label">Click</span> <input id="track-color" type="range" min="0" max="1" step=".01"></label>
+          </div>
+        </div>
+      </section>
+      <section class="effects" aria-labelledby="effects-title">
+        <div class="section-head">
+          <h2 id="effects-title">Автоматизация</h2>
+          <button id="record" type="button" aria-pressed="false"><span aria-hidden="true" class="record-dot"></span>Запись нобов</button>
+        </div>
+        <div class="fx-navigation" role="group" aria-label="Шины эффектов">
+          <button id="fx-drum" type="button" aria-pressed="true">Драм-FX</button>
+          <button id="fx-post" type="button" aria-pressed="false">Пост-FX</button>
+        </div>
+        <div id="post-tools" class="post-tools" hidden>
+          <button id="djfx" type="button" aria-pressed="false" aria-describedby="djfx-help" disabled>DJFX Looper</button>
+          <label>Длина
+            <select id="loop-size">
+              <option value=".125">1/32</option>
+              <option value=".25" selected>1/16</option>
+              <option value=".5">1/8</option>
+              <option value="1">1/4</option>
+            </select>
+          </label>
+          <label>Скорость
+            <select id="loop-speed">
+              <option value="-2">−2×</option>
+              <option value="-1">−1×</option>
+              <option value="-.5">−½×</option>
+              <option value="-.25">−¼×</option>
+              <option value=".25">¼×</option>
+              <option value=".5">½×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <label><input id="compressor" type="checkbox"> Компрессор</label>
+          <small id="djfx-help">Удерживайте Looper. Стрелки ← → меняют скорость.</small>
+        </div>
+        <div class="fx-layout">
+          <div class="knobs" id="knobs" role="group" aria-label="Нобы эффектов"></div>
+          <div class="curve-editor">
+            <div class="curve-tools">
+              <label class="lane-label" for="lane">Кривая</label>
+              <select id="lane"></select>
+              <button id="random-fx" type="button">Рандом кривой</button>
+              <label class="automation-switch"><input id="automation" type="checkbox" checked> Играть кривую</label>
+            </div>
+            <canvas id="curve" tabindex="0" aria-label="Кривая автоматизации" aria-describedby="curve-help"></canvas>
+            <div class="curve-scale" aria-hidden="true"><span>1</span><span>5</span><span>9</span><span>13</span><span>16</span></div>
+            <p id="curve-help" class="curve-help">Рисуйте по графику. Стрелки ← → выбирают точку, ↑ ↓ меняют значение.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

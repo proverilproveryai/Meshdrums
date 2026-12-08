@@ -1,0 +1,27 @@
+{
+  "name": "meshdrums",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:audio": "node scripts/build-audio.mjs",
+    "predev": "npm run build:audio",
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "npm run build:audio",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.ts",
+    "pretest": "npm run build:audio"
+  },
+  "dependencies": {
+    "@fontsource-variable/golos-text": "5.3.0"
+  },
+  "devDependencies": {
+    "@grame/faustwasm": "0.18.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

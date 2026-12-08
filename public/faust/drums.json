@@ -1,0 +1,929 @@
+{
+    "name": "drums",
+    "filename": "drums",
+    "version": "2.89.2",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/signals.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/oscillators.lib",
+        "/usr/share/faust/noises.lib",
+        "/usr/share/faust/filters.lib",
+        "/usr/share/faust/delays.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 395664,
+    "inputs": 0,
+    "outputs": 1,
+    "meta": [
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.1"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "delays.lib/name": "Faust Delay Library"
+        },
+        {
+            "delays.lib/version": "1.2.0"
+        },
+        {
+            "filename": "drums"
+        },
+        {
+            "filters.lib/highpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/highpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/highpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/lowpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/lowpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/lowpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/name": "Faust Filters Library"
+        },
+        {
+            "filters.lib/tf1:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf1:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf1s:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf1s:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf1s:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/version": "1.9.0"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.0"
+        },
+        {
+            "name": "drums"
+        },
+        {
+            "noises.lib/name": "Faust Noise Generator Library"
+        },
+        {
+            "noises.lib/version": "1.6.0"
+        },
+        {
+            "oscillators.lib/name": "Faust Oscillator Library"
+        },
+        {
+            "oscillators.lib/version": "1.8.0"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.0"
+        },
+        {
+            "signals.lib/name": "Faust Routing Library"
+        },
+        {
+            "signals.lib/version": "1.7.0"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "drums",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "color0",
+                    "varname": "fHslider3",
+                    "shortname": "color0",
+                    "address": "/drums/color0",
+                    "index": 262204,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color1",
+                    "varname": "fHslider9",
+                    "shortname": "color1",
+                    "address": "/drums/color1",
+                    "index": 262548,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color2",
+                    "varname": "fHslider21",
+                    "shortname": "color2",
+                    "address": "/drums/color2",
+                    "index": 295656,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color3",
+                    "varname": "fHslider26",
+                    "shortname": "color3",
+                    "address": "/drums/color3",
+                    "index": 394108,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color4",
+                    "varname": "fHslider34",
+                    "shortname": "color4",
+                    "address": "/drums/color4",
+                    "index": 394412,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color5",
+                    "varname": "fHslider45",
+                    "shortname": "color5",
+                    "address": "/drums/color5",
+                    "index": 394768,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color6",
+                    "varname": "fHslider51",
+                    "shortname": "color6",
+                    "address": "/drums/color6",
+                    "index": 394968,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "color7",
+                    "varname": "fHslider58",
+                    "shortname": "color7",
+                    "address": "/drums/color7",
+                    "index": 395300,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay0",
+                    "varname": "fHslider5",
+                    "shortname": "decay0",
+                    "address": "/drums/decay0",
+                    "index": 262236,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay1",
+                    "varname": "fHslider13",
+                    "shortname": "decay1",
+                    "address": "/drums/decay1",
+                    "index": 262612,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay2",
+                    "varname": "fHslider20",
+                    "shortname": "decay2",
+                    "address": "/drums/decay2",
+                    "index": 262848,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay3",
+                    "varname": "fHslider29",
+                    "shortname": "decay3",
+                    "address": "/drums/decay3",
+                    "index": 394192,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay4",
+                    "varname": "fHslider37",
+                    "shortname": "decay4",
+                    "address": "/drums/decay4",
+                    "index": 394496,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay5",
+                    "varname": "fHslider44",
+                    "shortname": "decay5",
+                    "address": "/drums/decay5",
+                    "index": 394740,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay6",
+                    "varname": "fHslider53",
+                    "shortname": "decay6",
+                    "address": "/drums/decay6",
+                    "index": 394992,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay7",
+                    "varname": "fHslider61",
+                    "shortname": "decay7",
+                    "address": "/drums/decay7",
+                    "index": 395384,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch0",
+                    "varname": "fHslider1",
+                    "shortname": "pitch0",
+                    "address": "/drums/pitch0",
+                    "index": 262180,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch1",
+                    "varname": "fHslider11",
+                    "shortname": "pitch1",
+                    "address": "/drums/pitch1",
+                    "index": 262572,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch2",
+                    "varname": "fHslider18",
+                    "shortname": "pitch2",
+                    "address": "/drums/pitch2",
+                    "index": 262808,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch3",
+                    "varname": "fHslider25",
+                    "shortname": "pitch3",
+                    "address": "/drums/pitch3",
+                    "index": 394080,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch4",
+                    "varname": "fHslider33",
+                    "shortname": "pitch4",
+                    "address": "/drums/pitch4",
+                    "index": 394384,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch5",
+                    "varname": "fHslider41",
+                    "shortname": "pitch5",
+                    "address": "/drums/pitch5",
+                    "index": 394688,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch6",
+                    "varname": "fHslider49",
+                    "shortname": "pitch6",
+                    "address": "/drums/pitch6",
+                    "index": 394944,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "pitch7",
+                    "varname": "fHslider57",
+                    "shortname": "pitch7",
+                    "address": "/drums/pitch7",
+                    "index": 395272,
+                    "init": 0,
+                    "min": -2400,
+                    "max": 2400,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "run",
+                    "varname": "fHslider0",
+                    "shortname": "run",
+                    "address": "/drums/run",
+                    "index": 262144,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 1
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike0",
+                    "varname": "fHslider4",
+                    "shortname": "strike0",
+                    "address": "/drums/strike0",
+                    "index": 262224,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike1",
+                    "varname": "fHslider6",
+                    "shortname": "strike1",
+                    "address": "/drums/strike1",
+                    "index": 262344,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike10",
+                    "varname": "fHslider23",
+                    "shortname": "strike10",
+                    "address": "/drums/strike10",
+                    "index": 328472,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike11",
+                    "varname": "fHslider24",
+                    "shortname": "strike11",
+                    "address": "/drums/strike11",
+                    "index": 361276,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike12",
+                    "varname": "fHslider28",
+                    "shortname": "strike12",
+                    "address": "/drums/strike12",
+                    "index": 394180,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike13",
+                    "varname": "fHslider30",
+                    "shortname": "strike13",
+                    "address": "/drums/strike13",
+                    "index": 394252,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike14",
+                    "varname": "fHslider31",
+                    "shortname": "strike14",
+                    "address": "/drums/strike14",
+                    "index": 394296,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike15",
+                    "varname": "fHslider32",
+                    "shortname": "strike15",
+                    "address": "/drums/strike15",
+                    "index": 394340,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike16",
+                    "varname": "fHslider36",
+                    "shortname": "strike16",
+                    "address": "/drums/strike16",
+                    "index": 394484,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike17",
+                    "varname": "fHslider38",
+                    "shortname": "strike17",
+                    "address": "/drums/strike17",
+                    "index": 394556,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike18",
+                    "varname": "fHslider39",
+                    "shortname": "strike18",
+                    "address": "/drums/strike18",
+                    "index": 394600,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike19",
+                    "varname": "fHslider40",
+                    "shortname": "strike19",
+                    "address": "/drums/strike19",
+                    "index": 394644,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike2",
+                    "varname": "fHslider7",
+                    "shortname": "strike2",
+                    "address": "/drums/strike2",
+                    "index": 262412,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike20",
+                    "varname": "fHslider43",
+                    "shortname": "strike20",
+                    "address": "/drums/strike20",
+                    "index": 394728,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike21",
+                    "varname": "fHslider46",
+                    "shortname": "strike21",
+                    "address": "/drums/strike21",
+                    "index": 394812,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike22",
+                    "varname": "fHslider47",
+                    "shortname": "strike22",
+                    "address": "/drums/strike22",
+                    "index": 394856,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike23",
+                    "varname": "fHslider48",
+                    "shortname": "strike23",
+                    "address": "/drums/strike23",
+                    "index": 394900,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike24",
+                    "varname": "fHslider52",
+                    "shortname": "strike24",
+                    "address": "/drums/strike24",
+                    "index": 394980,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike25",
+                    "varname": "fHslider54",
+                    "shortname": "strike25",
+                    "address": "/drums/strike25",
+                    "index": 395068,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike26",
+                    "varname": "fHslider55",
+                    "shortname": "strike26",
+                    "address": "/drums/strike26",
+                    "index": 395136,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike27",
+                    "varname": "fHslider56",
+                    "shortname": "strike27",
+                    "address": "/drums/strike27",
+                    "index": 395204,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike28",
+                    "varname": "fHslider60",
+                    "shortname": "strike28",
+                    "address": "/drums/strike28",
+                    "index": 395372,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike29",
+                    "varname": "fHslider62",
+                    "shortname": "strike29",
+                    "address": "/drums/strike29",
+                    "index": 395468,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike3",
+                    "varname": "fHslider8",
+                    "shortname": "strike3",
+                    "address": "/drums/strike3",
+                    "index": 262480,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike30",
+                    "varname": "fHslider63",
+                    "shortname": "strike30",
+                    "address": "/drums/strike30",
+                    "index": 395528,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike31",
+                    "varname": "fHslider64",
+                    "shortname": "strike31",
+                    "address": "/drums/strike31",
+                    "index": 395588,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike4",
+                    "varname": "fHslider12",
+                    "shortname": "strike4",
+                    "address": "/drums/strike4",
+                    "index": 262600,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike5",
+                    "varname": "fHslider14",
+                    "shortname": "strike5",
+                    "address": "/drums/strike5",
+                    "index": 262664,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike6",
+                    "varname": "fHslider15",
+                    "shortname": "strike6",
+                    "address": "/drums/strike6",
+                    "index": 262708,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike7",
+                    "varname": "fHslider16",
+                    "shortname": "strike7",
+                    "address": "/drums/strike7",
+                    "index": 262752,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike8",
+                    "varname": "fHslider19",
+                    "shortname": "strike8",
+                    "address": "/drums/strike8",
+                    "index": 262836,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "strike9",
+                    "varname": "fHslider22",
+                    "shortname": "strike9",
+                    "address": "/drums/strike9",
+                    "index": 295668,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone0",
+                    "varname": "fHslider2",
+                    "shortname": "tone0",
+                    "address": "/drums/tone0",
+                    "index": 262192,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone1",
+                    "varname": "fHslider10",
+                    "shortname": "tone1",
+                    "address": "/drums/tone1",
+                    "index": 262560,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone2",
+                    "varname": "fHslider17",
+                    "shortname": "tone2",
+                    "address": "/drums/tone2",
+                    "index": 262796,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone3",
+                    "varname": "fHslider27",
+                    "shortname": "tone3",
+                    "address": "/drums/tone3",
+                    "index": 394160,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone4",
+                    "varname": "fHslider35",
+                    "shortname": "tone4",
+                    "address": "/drums/tone4",
+                    "index": 394464,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone5",
+                    "varname": "fHslider42",
+                    "shortname": "tone5",
+                    "address": "/drums/tone5",
+                    "index": 394700,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone6",
+                    "varname": "fHslider50",
+                    "shortname": "tone6",
+                    "address": "/drums/tone6",
+                    "index": 394956,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "tone7",
+                    "varname": "fHslider59",
+                    "shortname": "tone7",
+                    "address": "/drums/tone7",
+                    "index": 395352,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                }
+            ]
+        }
+    ]
+}

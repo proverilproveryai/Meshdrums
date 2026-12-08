@@ -1,0 +1,10 @@
+[
+  {"id": "kick", "label": "Бочка", "file": "BT0A0D0.WAV", "level": 0.64, "character": "Click"},
+  {"id": "snare", "label": "Малый", "file": "ST0T0S0.WAV", "level": 0.48, "character": "Noise"},
+  {"id": "clap", "label": "Хлопок", "file": "HANDCLP1.WAV", "level": 0.42, "character": "Spread"},
+  {"id": "closed-hat", "label": "Закр. хэт", "file": "HHCD0.WAV", "level": 0.29, "character": "Metal"},
+  {"id": "open-hat", "label": "Откр. хэт", "file": "HHOD0.WAV", "level": 0.28, "character": "Metal"},
+  {"id": "rim", "label": "Римшот", "file": "RIM63.WAV", "level": 0.35, "character": "Snap"},
+  {"id": "tom", "label": "Низкий том", "file": "LT0D0.WAV", "level": 0.43, "character": "Bend"},
+  {"id": "ride", "label": "Райд", "file": "RIDED2.WAV", "level": 0.3, "character": "Metal"}
+]
