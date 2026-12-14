@@ -8,23 +8,40 @@
   </head>
   <body>
     <main class="instrument">
-      <header class="masthead">
-        <h1>meshdrums<span>.</span></h1>
-        <div class="transport" role="group" aria-label="Транспорт">
-          <label class="tempo">BPM
-            <input id="tempo" type="number" min="45" max="200" step="1" value="120" inputmode="numeric">
-          </label>
-          <button id="play" class="primary" type="button" aria-pressed="false">Пуск</button>
-          <button id="export" type="button">Скачать WAV</button>
-          <button id="take" type="button" aria-pressed="false" disabled><span aria-hidden="true" class="record-dot"></span><span id="take-label">Записать дубль</span></button>
+      <header class="controls">
+        <div class="masthead">
+          <h1>meshdrums<span>.</span></h1>
+          <div class="transport" role="group" aria-label="Транспорт">
+            <label class="tempo">BPM
+              <input id="tempo" type="number" min="45" max="200" step="1" value="120" inputmode="numeric">
+            </label>
+            <button id="play" class="primary" type="button" aria-pressed="false">Пуск</button>
+            <button id="record" type="button" aria-label="REC — запись автоматизации" aria-pressed="false"><span aria-hidden="true" class="record-dot"></span>REC</button>
+            <button id="export" type="button">Скачать WAV</button>
+            <button id="take" type="button" aria-pressed="false" disabled><span aria-hidden="true" class="record-dot"></span><span id="take-label">Записать дубль</span></button>
+          </div>
         </div>
+        <div class="navigation" role="tablist" aria-label="Инструмент">
+          <button id="tab-sequence" type="button" role="tab" aria-selected="true" aria-controls="panel-sequence">Секвенсор</button>
+          <button id="tab-automation" type="button" role="tab" aria-selected="false" aria-controls="panel-automation" tabindex="-1">Автоматизация</button>
+          <button id="tab-scatter" type="button" role="tab" aria-selected="false" aria-controls="panel-scatter" tabindex="-1">Scatter</button>
+        </div>
+        <div class="page-toolbar">
+          <label><span>Шагов</span>
+            <select id="pattern-length">
+              <option value="16">16</option><option value="32">32</option><option value="64">64</option>
+            </select>
+          </label>
+          <div id="pages" class="page-buttons" role="group" aria-label="Страницы паттерна"></div>
+          <button id="duplicate" type="button" aria-label="Дублировать на следующую страницу">Дублировать →</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
       </header>
-      <p id="status" class="status" role="status"></p>
-      <section class="sequencer" aria-labelledby="sequencer-title">
+      <div class="panel-viewport">
+      <section id="panel-sequence" class="sequencer" role="tabpanel" aria-labelledby="tab-sequence">
         <div class="section-head">
           <div>
-            <h2 id="sequencer-title">Секвенсор</h2>
-            <p class="kit">8 дорожек <span aria-hidden="true">/</span> 16 шагов</p>
+            <h2 id="sequencer-title">Шаги 1–16</h2>
           </div>
           <label class="density">Плотность
             <input id="density" type="range" min="5" max="90" value="35">
@@ -39,6 +56,11 @@
             <span id="row-title">Бочка</span>
             <button id="random-row" type="button" aria-label="Рандом ряда">Рандом</button>
             <button id="reverse-row" type="button" aria-label="Реверс ряда">Реверс</button>
+          </div>
+          <div class="tool-group" role="group" aria-label="Действия для выбранной страницы">
+            <span>Страница</span>
+            <button id="random-page" type="button" aria-label="Рандом страницы">Рандом</button>
+            <button id="reverse-page" type="button" aria-label="Реверс страницы">Реверс</button>
           </div>
           <div class="tool-group" role="group" aria-label="Действия для всего паттерна">
             <span>Весь паттерн</span>
@@ -65,16 +87,31 @@
           </div>
         </div>
       </section>
-      <section class="effects" aria-labelledby="effects-title">
-        <div class="section-head">
-          <h2 id="effects-title">Автоматизация</h2>
-          <button id="record" type="button" aria-pressed="false"><span aria-hidden="true" class="record-dot"></span>Запись нобов</button>
-        </div>
+      <section id="panel-automation" class="effects" role="tabpanel" aria-labelledby="tab-automation" hidden>
         <div class="fx-navigation" role="group" aria-label="Шины эффектов">
           <button id="fx-drum" type="button" aria-pressed="true">Драм-FX</button>
           <button id="fx-post" type="button" aria-pressed="false">Пост-FX</button>
         </div>
-        <div id="post-tools" class="post-tools" hidden>
+        <label id="compressor-tool" class="compressor-tool" hidden>
+          <input id="compressor" type="checkbox"> Компрессор
+        </label>
+        <div class="fx-layout">
+          <div class="knobs" id="knobs" role="group" aria-label="Нобы эффектов"></div>
+          <div class="curve-editor">
+            <div class="curve-tools">
+              <label class="lane-label" for="lane">Кривая</label>
+              <select id="lane"></select>
+              <button id="random-fx" type="button">Рандом кривой</button>
+              <label class="automation-switch"><input id="automation" type="checkbox" checked> Играть кривую</label>
+            </div>
+            <canvas id="curve" tabindex="0" aria-label="Кривая автоматизации" aria-describedby="curve-help"></canvas>
+            <div class="curve-scale" aria-hidden="true"><span>1</span><span>5</span><span>9</span><span>13</span><span>16</span></div>
+            <p id="curve-help" class="curve-help">Рисуйте по графику. Стрелки ← → выбирают точку, ↑ ↓ меняют значение.</p>
+          </div>
+        </div>
+      </section>
+      <section id="panel-scatter" role="tabpanel" aria-labelledby="tab-scatter" hidden>
+        <div class="post-tools">
           <button id="djfx" type="button" aria-pressed="false" aria-describedby="djfx-help" disabled>DJFX Looper</button>
           <label>Длина
             <select id="loop-size">
@@ -96,24 +133,20 @@
               <option value="2">2×</option>
             </select>
           </label>
-          <label><input id="compressor" type="checkbox"> Компрессор</label>
           <small id="djfx-help">Удерживайте Looper. Стрелки ← → меняют скорость.</small>
         </div>
-        <div class="fx-layout">
-          <div class="knobs" id="knobs" role="group" aria-label="Нобы эффектов"></div>
-          <div class="curve-editor">
-            <div class="curve-tools">
-              <label class="lane-label" for="lane">Кривая</label>
-              <select id="lane"></select>
-              <button id="random-fx" type="button">Рандом кривой</button>
-              <label class="automation-switch"><input id="automation" type="checkbox" checked> Играть кривую</label>
-            </div>
-            <canvas id="curve" tabindex="0" aria-label="Кривая автоматизации" aria-describedby="curve-help"></canvas>
-            <div class="curve-scale" aria-hidden="true"><span>1</span><span>5</span><span>9</span><span>13</span><span>16</span></div>
-            <p id="curve-help" class="curve-help">Рисуйте по графику. Стрелки ← → выбирают точку, ↑ ↓ меняют значение.</p>
-          </div>
-        </div>
       </section>
+      </div>
+      <dialog id="duplicate-dialog" aria-labelledby="duplicate-title" aria-describedby="duplicate-description">
+        <form method="dialog">
+          <h2 id="duplicate-title">Заменить страницу?</h2>
+          <p id="duplicate-description"></p>
+          <div class="dialog-actions">
+            <button type="submit" value="cancel" autofocus>Отмена</button>
+            <button type="submit" value="replace" class="primary">Заменить</button>
+          </div>
+        </form>
+      </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

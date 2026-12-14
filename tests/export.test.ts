@@ -79,8 +79,8 @@ test('WAV export uses the real Faust DSP, retains prior-loop tails and encodes e
     Reflect.deleteProperty(globalThis, 'OfflineAudioContext');
   });
   const loop = createLoop();
-  loop.pattern.forEach(row => row.fill(0));
-  loop.pattern[4][15] = 1;
+  loop.pages[0].pattern.forEach(row => row.fill(0));
+  loop.pages[0].pattern[4][15] = 1;
 
   async function render() {
     const blob = await exportLoop(loop);
@@ -99,15 +99,24 @@ test('WAV export uses the real Faust DSP, retains prior-loop tails and encodes e
   assert(pcm.subarray(44, 44 + 256).some(sample => sample !== 0), 'hat tail at start');
   assert(pcm.subarray(44 + 44_100 * 2, 44 + 44_100 * 2 + 256).every(sample => sample === 0), 'quiet after tail');
 
-  loop.curves.dist.fill(0.85);
-  loop.enabled.dist = true;
+  loop.pages[0].curves.dist.fill(0.85);
+  loop.pages[0].enabled.dist = true;
   const distorted = await render();
   assert.notDeepEqual(distorted, pcm);
+  for (const length of [32, 64] as const) {
+    loop.length = length;
+    loop.pages[length / 16 - 1].pattern[0][0] = 0.7;
+    const multiPage = await render();
+    assert.equal(multiPage.readUInt32LE(40), length / 16 * 88_200 * 4);
+    const lastPage = 44 + (length / 16 - 1) * 88_200 * 4;
+    assert(multiPage.subarray(lastPage, lastPage + 4096).some(Boolean), 'last page is rendered');
+  }
+  loop.length = 16;
   loop.tracks[4].source = 'synth';
-  loop.curves.shimmerMix.fill(0.8);
-  loop.enabled.shimmerMix = true;
+  loop.pages[0].curves.shimmerMix.fill(0.8);
+  loop.pages[0].enabled.shimmerMix = true;
   loop.compressor = true;
-  loop.manual.threshold = 0.3;
+  loop.pages[0].manual.threshold = 0.3;
   loop.bpm = 137;
   const otherTempo = await render();
   assert.equal(otherTempo.readUInt32LE(40), Math.round(240 / 137 * 44_100) * 4);

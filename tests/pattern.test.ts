@@ -1,55 +1,113 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createLoop, drawSegment, parameterAt, POINTS, randomCurve, randomizeNotes, reverseNotes,
-  valueAt, writeTouch,
+  copyToNextPage, createLoop, drawSegment, duplicateTarget, pageHasContent, parameterAt, POINTS,
+  randomCurve, randomizeNotes, reverseNotes, writeTouch,
 } from '../src/pattern.ts';
-import { Transport } from '../src/transport.ts';
+import { PatternTimeline, Transport } from '../src/transport.ts';
 
-test('note operations preserve all effect lanes and keep velocities on reversal', () => {
+test('row and whole-pattern operations preserve the curves and reverse velocities across pages', () => {
   const loop = createLoop();
-  loop.curves.lpf = randomCurve();
-  loop.enabled.lpf = true;
-  const before = structuredClone(loop);
-  reverseNotes(loop.pattern, 3);
-  assert.deepEqual(loop.pattern[3], before.pattern[3].toReversed());
-  assert.deepEqual(loop.pattern[2], before.pattern[2]);
-  reverseNotes(loop.pattern, 3);
-  assert.deepEqual(loop.pattern, before.pattern);
+  loop.length = 32;
+  const pages = loop.pages.slice(0, 2);
+  pages[0].curves.lpf = randomCurve();
+  pages[0].enabled.lpf = true;
+  pages[1].pattern[3][0] = 0.771;
+  const before = structuredClone(pages);
+  reverseNotes([pages[0]], 3);
+  assert.deepEqual(pages[0].pattern[3], before[0].pattern[3].toReversed());
+  assert.deepEqual(pages[0].pattern[2], before[0].pattern[2]);
+  assert.deepEqual(pages[1], before[1]);
+  reverseNotes([pages[0]], 3);
+  assert.deepEqual(pages, before);
 
-  randomizeNotes(loop.pattern, 0.35, 3, () => 0.2);
-  assert.notDeepEqual(loop.pattern[3], before.pattern[3]);
-  assert.deepEqual(loop.pattern[2], before.pattern[2]);
-  const randomized = structuredClone(loop.pattern);
-  reverseNotes(loop.pattern);
-  reverseNotes(loop.pattern);
-  assert.deepEqual(loop.pattern, randomized);
-  assert.deepEqual(loop.curves, before.curves);
-  assert.equal(parameterAt(loop, 'lpf', 19.5), parameterAt(before, 'lpf', 3.5));
+  randomizeNotes([pages[0]], 0.35, 3, () => 0.2);
+  assert.notDeepEqual(pages[0].pattern[3], before[0].pattern[3]);
+  assert.deepEqual(pages[0].pattern[2], before[0].pattern[2]);
+  const randomized = structuredClone(pages);
+  reverseNotes(pages);
+  assert.equal(pages[0].pattern[3][15], 0.771);
+  assert.deepEqual(pages.map(page => page.curves), before.map(page => page.curves));
+  reverseNotes(pages);
+  assert.deepEqual(pages, randomized);
 });
 
-test('drawing connects points in either direction and the curve closes at the loop seam', () => {
-  const curve = Array<number>(POINTS).fill(0.5);
+test('duplicating an entire page is independent and can grow 16 to 32 to 64', () => {
+  const loop = createLoop();
+  const original = loop.pages[0];
+  original.manual.hpf = 0.6;
+  original.enabled.lpf = true;
+  original.curves.lpf[0] = 0.2;
+  assert.equal(pageHasContent(loop.pages[1]), false);
+  assert.deepEqual(copyToNextPage(loop, 0), { page: 1, length: 32 });
+  assert.equal(pageHasContent(loop.pages[1]), true);
+  assert.deepEqual(loop.pages[1], original);
+  loop.pages[1].curves.lpf[0] = 0.9;
+  loop.pages[1].pattern[0][0] = 0;
+  assert.equal(original.curves.lpf[0], 0.2);
+  assert.equal(original.pattern[0][0], 0.92);
+  loop.length = 32;
+  assert.deepEqual(copyToNextPage(loop, 1), { page: 2, length: 64 });
+  loop.length = 64;
+  assert.equal(duplicateTarget(loop, 3), undefined);
+  loop.length = 16;
+  assert.equal(loop.pages[2].curves.lpf[0], 0.9);
+  loop.pages[3].curves.hpf[11] = 0.25;
+  assert.equal(pageHasContent(loop.pages[3]), true);
+});
+
+test('drawing connects points, and playback connects adjacent pages and the loop seam', () => {
+  const loop = createLoop();
+  loop.length = 32;
+  const [first, second] = loop.pages;
+  const curve = first.curves.lpf;
+  curve.fill(0.5);
   drawSegment(curve, { point: 6, value: 0 }, { point: 2, value: 1 });
   assert.deepEqual(curve.slice(1, 8), [0.5, 1, 0.75, 0.5, 0.25, 0, 0.5]);
-  curve[0] = 1;
+  first.enabled.lpf = true;
+  curve[0] = 0;
   curve[POINTS - 1] = 0;
-  assert.equal(valueAt(curve, POINTS - 0.5), 0.5);
-  assert.equal(valueAt(curve, POINTS + 2), 1);
+  second.manual.lpf = 1;
+  assert.equal(parameterAt(loop, 'lpf', 16 - 1 / 16), 0.5);
+  assert.equal(parameterAt(loop, 'lpf', 32 - 1 / 16), 0.5);
   const generated = randomCurve();
   assert.equal(generated.length, POINTS);
   assert(generated.every(value => value >= 0 && value <= 1));
 });
 
-test('touch recording wraps and writes only the cells visited while touching', () => {
-  const curve = Array<number>(POINTS).fill(0.1);
-  const start = { point: POINTS - 2, value: 0.65 };
-  const end = { point: POINTS + 1, value: 0.9 };
-  writeTouch(curve, start, start);
-  writeTouch(curve, start, end);
-  assert.equal(curve.filter(value => value !== 0.1).length, 4);
-  assert.deepEqual(curve.slice(-2), [0.65, 0.65]);
-  assert.deepEqual(curve.slice(0, 3), [0.65, 0.9, 0.1]);
+test('touch recording writes to the actual pages on both sides of a boundary', () => {
+  const loop = createLoop();
+  const timeline = new PatternTimeline();
+  timeline.start(32);
+  const stepAt = (step: number) => timeline.position(step).phase;
+  for (const point of [POINTS - 2, 2 * POINTS - 2]) {
+    const start = { point, value: 0.65 };
+    const end = { point: point + 3, value: 0.9 };
+    writeTouch(loop, 'hpf', undefined, start, stepAt);
+    writeTouch(loop, 'hpf', start, end, stepAt);
+  }
+  for (const page of loop.pages.slice(0, 2)) {
+    assert.equal(page.enabled.hpf, true);
+    assert.equal(page.curves.hpf.filter(Boolean).length, 4);
+    assert.deepEqual(page.curves.hpf.slice(-2), [0.65, 0.65]);
+    assert.deepEqual(page.curves.hpf.slice(0, 3), [0.65, 0.9, 0]);
+  }
+  assert.equal(loop.pages[2].enabled.hpf, false);
+});
+
+test('length changes at the first unscheduled page boundary and shrinking wraps to page one', () => {
+  const timeline = new PatternTimeline();
+  timeline.start(16);
+  timeline.changeLength(32, 7);
+  assert.deepEqual(timeline.position(15.875), { phase: 15.875, length: 16 });
+  assert.deepEqual(timeline.position(16), { phase: 16, length: 32 });
+  timeline.changeLength(64, 21);
+  assert.deepEqual(timeline.position(32), { phase: 32, length: 64 });
+  timeline.changeLength(32, 35);
+  assert.deepEqual(timeline.position(48), { phase: 0, length: 32 });
+  timeline.changeLength(16, 65);
+  timeline.changeLength(32, 67);
+  assert.deepEqual(timeline.position(80), { phase: 0, length: 32 });
 });
 
 const closeTo = (actual: number, expected: number) => assert(Math.abs(actual - expected) < 1e-10);

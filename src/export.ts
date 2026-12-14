@@ -1,15 +1,15 @@
 import {
   BLOCK, constant, decodeSamples, drumFx, getResources, path, playSample, postFx, type Resources,
 } from './audio-resources.ts';
-import { kit, parameterAt, pitchCents, STEPS, stepSeconds, synthControls, VOICE_SLOTS, type Loop } from './pattern.ts';
+import { kit, STEPS, notesAt, parameterAt, pitchCents, wrap, stepSeconds, synthControls, VOICE_SLOTS, type Loop } from './pattern.ts';
 import { encodeWav } from './wav.ts';
 
 const EXPORT_RATE = 44_100;
 const WARMUP_SECONDS = 16;
 const yieldToBrowser = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
-function frameOfStep(step: number, frames: number): number {
-  return Math.ceil(step * frames / STEPS / BLOCK) * BLOCK;
+function frameOfStep(step: number, frames: number, length: number): number {
+  return Math.ceil(step * frames / length / BLOCK) * BLOCK;
 }
 
 async function renderSamples(
@@ -19,17 +19,20 @@ async function renderSamples(
   const buffers = await decodeSamples(context, resources.sampleFiles);
   const pitch = constant(context);
   const tuning = loop.tracks.map(track => constant(context, track.tuning * 100));
-  if (loop.enabled.pitch) {
+  const activePages = loop.pages.slice(0, loop.length / STEPS);
+  if (activePages.some(page => page.enabled.pitch || page.manual.pitch !== activePages[0].manual.pitch)) {
     for (let frame = 0; frame < frames * cycles; frame += BLOCK) {
-      pitch.offset.setValueAtTime(pitchCents(parameterAt(loop, 'pitch', frame * STEPS / frames)), frame / EXPORT_RATE);
+      const phase = wrap(frame * loop.length / frames, loop.length);
+      pitch.offset.setValueAtTime(pitchCents(parameterAt(loop, 'pitch', phase)), frame / EXPORT_RATE);
     }
   } else {
-    pitch.offset.value = pitchCents(loop.manual.pitch);
+    pitch.offset.value = pitchCents(activePages[0].manual.pitch);
   }
-  for (let step = 0; step < cycles * STEPS; step++) {
-    const at = frameOfStep(step, frames) / EXPORT_RATE;
-    loop.pattern.forEach((row, track) => {
-      const level = row[step % STEPS] * kit[track].level;
+  for (let step = 0; step < cycles * loop.length; step++) {
+    const at = frameOfStep(step, frames, loop.length) / EXPORT_RATE;
+    const { pattern, offset } = notesAt(loop, step % loop.length);
+    pattern.forEach((row, track) => {
+      const level = row[offset] * kit[track].level;
       if (level && loop.tracks[track].source === 'sample') {
         playSample(context, context.destination, buffers[track], level, at, [pitch, tuning[track]]);
       }
@@ -49,7 +52,7 @@ async function applyOffline(
   const start = dry.length - frames;
   const slot = kit.map(() => 0);
   const synthTracks = loop.tracks.flatMap(({ source }, track) =>
-    source === 'synth' && loop.pattern[track].some(Boolean) ? [track] : []);
+    source === 'synth' && loop.pages.slice(0, loop.length / STEPS).some(page => page.pattern[track].some(Boolean)) ? [track] : []);
   const processors: Awaited<ReturnType<typeof generator.createOfflineProcessor>>[] = [];
 
   try {
@@ -73,7 +76,7 @@ async function applyOffline(
     let lastStrikes: number[] = [];
 
     for (let sample = 0; sample < dry.length; sample += BLOCK) {
-      const phase = sample * STEPS / frames;
+      const phase = wrap(sample * loop.length / frames, loop.length);
       input.fill(0);
       input.set(dry.subarray(sample, sample + BLOCK));
       if (drums) {
@@ -83,9 +86,10 @@ async function applyOffline(
         }
         for (const strike of lastStrikes) drums.setParamValue(path('drums', 'strike' + strike), 0);
         lastStrikes = [];
-        if (sample >= frameOfStep(nextStep, frames)) {
+        if (sample >= frameOfStep(nextStep, frames, loop.length)) {
+          const { pattern, offset } = notesAt(loop, nextStep % loop.length);
           for (const track of synthTracks) {
-            const level = loop.pattern[track][nextStep % STEPS] * kit[track].level;
+            const level = pattern[track][offset] * kit[track].level;
             if (!level) continue;
             const strike = track * VOICE_SLOTS + slot[track]++ % VOICE_SLOTS;
             lastStrikes.push(strike);
@@ -119,7 +123,7 @@ async function applyOffline(
 
 export async function exportLoop(loop: Loop): Promise<Blob> {
   const resources = await getResources();
-  const frames = Math.round(STEPS * stepSeconds(loop.bpm) * EXPORT_RATE);
+  const frames = Math.round(loop.length * stepSeconds(loop.bpm) * EXPORT_RATE);
   const cycles = 1 + Math.ceil(WARMUP_SECONDS * EXPORT_RATE / frames);
   const dry = await renderSamples(resources, loop, frames, cycles);
   return encodeWav(await applyOffline(resources, dry, loop, frames), EXPORT_RATE);

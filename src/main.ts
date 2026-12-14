@@ -3,9 +3,9 @@ import './style.css';
 import { AudioEngine } from './audio.ts';
 import { exportLoop } from './export.ts';
 import {
-  clamp, createLoop, drawSegment, formatValue, fx, kit, MAX_BPM, MIN_BPM, parameterAt,
-  POINTS, POINTS_PER_STEP, randomCurve, randomizeNotes, reverseNotes, STEPS, wrap, writeTouch,
-  synthControls, type CurvePoint, type FxGroup, type FxId, type KnobValues,
+  clamp, copyToNextPage, createLoop, drawSegment, duplicateTarget, formatValue, fx, kit, LENGTHS, locate, MAX_BPM, MIN_BPM, pageHasContent, parameterAt,
+  POINTS, POINTS_PER_STEP, randomCurve, randomizeNotes, reverseNotes, STEPS, stepSeconds, writeTouch,
+  synthControls, type CurvePoint, type FxGroup, type FxId, type KnobValues, type LoopLength, type Page,
 } from './pattern.ts';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -17,6 +17,10 @@ const touch: KnobValues = {};
 const touches = new Map<FxId, CurvePoint>();
 let engine: AudioEngine | undefined;
 let selectedRow = 0;
+let selectedPage = 0;
+let playingPage = -1;
+let playingLength: LoopLength = loop.length;
+const editPage = () => loop.pages[selectedPage];
 let lane: FxId = 'hpf';
 let group: FxGroup = 'drum';
 const selectedLane: Record<FxGroup, FxId> = { drum: 'hpf', post: 'shimmerMix' };
@@ -36,6 +40,11 @@ const trackPitch = byId<HTMLInputElement>('track-pitch');
 const trackPitchValue = byId<HTMLOutputElement>('track-pitch-value');
 const trackKnobs = synthControls.map(key => [key, byId<HTMLInputElement>('track-' + key)] as const);
 const tempo = byId<HTMLInputElement>('tempo');
+const lengthSelect = byId<HTMLSelectElement>('pattern-length');
+const pagesElement = byId('pages');
+const duplicate = byId<HTMLButtonElement>('duplicate');
+const duplicateDialog = byId<HTMLDialogElement>('duplicate-dialog');
+const curveLabels = [...document.querySelectorAll('.curve-scale span')];
 const density = byId<HTMLInputElement>('density');
 const densityValue = byId<HTMLOutputElement>('density-value');
 const stepGrid = byId<HTMLDivElement>('steps');
@@ -89,7 +98,7 @@ const pads = kit.map(({ label }, row) => {
     pad.classList.toggle('beat', step % 4 === 0);
     pad.tabIndex = -1;
     pad.addEventListener('click', () => {
-      loop.pattern[row][step] = loop.pattern[row][step] ? 0 : 0.8;
+      editPage().pattern[row][step] = editPage().pattern[row][step] ? 0 : 0.8;
       updatePad(pad, row, step);
     });
     pad.addEventListener('focus', () => {
@@ -116,14 +125,86 @@ activePad = pads[0][0];
 activePad.tabIndex = 0;
 
 function updatePad(pad: HTMLButtonElement, row: number, step: number): void {
-  const velocity = loop.pattern[row][step];
+  const velocity = editPage().pattern[row][step];
   pad.style.setProperty('--velocity', String(velocity));
   pad.setAttribute('aria-pressed', String(velocity > 0));
-  pad.setAttribute('aria-label', kit[row].label + ', шаг ' + (step + 1));
+  pad.setAttribute('aria-label', kit[row].label + ', шаг ' + (selectedPage * STEPS + step + 1));
   pad.title = velocity ? 'Сила удара ' + Math.round(100 * velocity) + '%' : '';
 }
 
+const pageButtons = loop.pages.map((_, index) => {
+  const pageButton = button(String(index + 1), 'page-button');
+  pageButton.addEventListener('click', () => selectPage(index));
+  pagesElement.append(pageButton);
+  return pageButton;
+});
+
+function showPages(): void {
+  lengthSelect.value = String(loop.length);
+  duplicate.disabled = !duplicateTarget(loop, selectedPage);
+  for (const [index, pageButton] of pageButtons.entries()) {
+    const active = index === playingPage;
+    pageButton.hidden = index >= Math.max(playingLength, loop.length) / STEPS;
+    pageButton.disabled = index >= loop.length / STEPS;
+    pageButton.setAttribute('aria-pressed', String(index === selectedPage));
+    pageButton.setAttribute('aria-label', 'Страница ' + (index + 1) + (active ? ', сейчас звучит' : ''));
+    pageButton.classList.toggle('is-playing', active);
+  }
+  lengthSelect.classList.toggle('pending', playingPage >= 0 && playingLength !== loop.length);
+  lengthSelect.title = playingPage >= 0 && playingLength !== loop.length ? 'Длина сменится на границе страницы' : '';
+}
+
+function selectPage(index: number): void {
+  selectedPage = index;
+  showPages();
+  showPattern();
+  setLane(lane);
+}
+
+function changeLength(length: LoopLength): void {
+  if (length === loop.length) return;
+  loop.length = length;
+  if (engine?.running) engine.setLength();
+  else playingLength = length;
+  selectPage(Math.min(selectedPage, length / STEPS - 1));
+}
+
+lengthSelect.addEventListener('change', () => {
+  const length = LENGTHS.find(value => value === Number(lengthSelect.value));
+  if (length !== undefined) changeLength(length);
+});
+
+function duplicatePage(): void {
+  const target = copyToNextPage(loop, selectedPage);
+  if (!target) return;
+  changeLength(target.length);
+  selectPage(target.page);
+  if (duplicate.disabled) pageButtons[target.page].focus();
+  engine?.refreshFx();
+  setStatus('Копия на странице ' + (target.page + 1));
+}
+
+duplicate.addEventListener('click', () => {
+  const target = duplicateTarget(loop, selectedPage);
+  if (!target) return;
+  if (!pageHasContent(loop.pages[target.page])) {
+    duplicatePage();
+    return;
+  }
+  byId('duplicate-description').textContent = 'Удары и автоматизация на странице ' + (target.page + 1) + ' будут заменены.';
+  duplicateDialog.returnValue = 'cancel';
+  duplicateDialog.showModal();
+});
+duplicateDialog.addEventListener('close', () => {
+  if (duplicateDialog.returnValue === 'replace') duplicatePage();
+});
+
 function showPattern(): void {
+  const first = selectedPage * STEPS;
+  byId('sequencer-title').textContent = 'Шаги ' + (first + 1) + '–' + (first + STEPS);
+  heads.forEach((head, index) => { head.textContent = String(first + index + 1).padStart(2, '0'); });
+  const marks = [1, 5, 9, 13, 16];
+  curveLabels.forEach((label, index) => { label.textContent = String(first + marks[index]); });
   pads.forEach((rowPads, row) => rowPads.forEach((pad, step) => updatePad(pad, row, step)));
 }
 
@@ -164,16 +245,18 @@ function setStatus(message = ''): void {
   status.textContent = message;
 }
 
-for (const [suffix, currentRow] of [['row', true], ['all', false]] as const) {
-  byId('random-' + suffix).addEventListener('click', () => {
-    randomizeNotes(loop.pattern, density.valueAsNumber / 100, currentRow ? selectedRow : undefined);
+for (const [scope, label] of [['row', 'Ряд'], ['page', 'Страница'], ['all', 'Весь паттерн']] as const) {
+  const pages = () => scope === 'all' ? loop.pages.slice(0, loop.length / STEPS) : [editPage()];
+  const row = () => scope === 'row' ? selectedRow : undefined;
+  byId('random-' + scope).addEventListener('click', () => {
+    randomizeNotes(pages(), density.valueAsNumber / 100, row());
     showPattern();
-    setStatus(currentRow ? kit[selectedRow].label + ' · новый рисунок' : 'Паттерн обновлён');
+    setStatus(label + ' · новый рисунок');
   });
-  byId('reverse-' + suffix).addEventListener('click', () => {
-    reverseNotes(loop.pattern, currentRow ? selectedRow : undefined);
+  byId('reverse-' + scope).addEventListener('click', () => {
+    reverseNotes(pages(), row());
     showPattern();
-    setStatus(currentRow ? kit[selectedRow].label + ' · реверс ряда' : 'Паттерн в обратном порядке');
+    setStatus(label + ' · реверс');
   });
 }
 
@@ -325,8 +408,8 @@ download.addEventListener('click', async () => {
   download.disabled = true;
   setStatus('Подготовка WAV…');
   try {
-    saveWav(await exportLoop(snapshot), 'meshdrums-' + snapshot.bpm + 'bpm.wav');
-    setStatus('WAV готов · ' + (240 / snapshot.bpm).toLocaleString('ru', { maximumFractionDigits: 3 }) + ' с');
+    saveWav(await exportLoop(snapshot), 'meshdrums-' + snapshot.bpm + 'bpm-' + snapshot.length + 'steps.wav');
+    setStatus('WAV готов · ' + (snapshot.length * stepSeconds(snapshot.bpm)).toLocaleString('ru', { maximumFractionDigits: 3 }) + ' с');
   } catch (error) {
     setStatus('Ошибка экспорта. ' + describe(error));
   } finally {
@@ -338,7 +421,7 @@ function setLane(id: FxId): void {
   lane = id;
   selectedLane[group] = id;
   laneSelect.value = id;
-  automation.checked = loop.enabled[id];
+  automation.checked = editPage().enabled[id];
   canvas.setAttribute('aria-label', 'Кривая автоматизации ' + fx.find(effect => effect.id === id)!.label);
   graphDirty = true;
 }
@@ -348,26 +431,30 @@ function updateCurve(): void {
   engine?.refreshFx();
 }
 
-function pointNow(): number {
-  return Math.floor((engine?.step ?? 0) * POINTS_PER_STEP);
+function editedValue(id: FxId): number {
+  const absolute = engine?.step ?? 0;
+  const phase = engine?.positionAt(absolute).phase ?? 0;
+  if (engine?.running && locate(phase).page === selectedPage) {
+    return parameterAt(loop, id, phase, locate(engine.positionAt(Math.floor(absolute) + 1).phase).page);
+  }
+  return parameterAt(loop, id, selectedPage * STEPS);
 }
 
 function recordValue(id: FxId, value: number): void {
-  const to = { point: pointNow(), value };
-  const from = touches.get(id) ?? to;
-  if (touches.has(id) && from.point === to.point && from.value === value) return;
-  loop.enabled[id] = true;
+  if (!engine?.running) return;
+  const currentEngine = engine;
+  const to = { point: Math.floor(engine.step * POINTS_PER_STEP), value };
+  if (!writeTouch(loop, id, touches.get(id), to, step => currentEngine.positionAt(step).phase)) return;
   if (lane === id) {
-    automation.checked = true;
+    automation.checked = editPage().enabled[id];
     graphDirty = true;
   }
-  writeTouch(loop.curves[id], from, to);
   touches.set(id, to);
 }
 
 function moveKnob(id: FxId, value: number): void {
   if (recording && engine?.running) recordValue(id, value);
-  if (!loop.enabled[id]) loop.manual[id] = value;
+  else if (!editPage().enabled[id]) editPage().manual[id] = value;
   touch[id] = value;
   engine?.refreshFx();
 }
@@ -405,7 +492,7 @@ const knobViews = fx.map(({ id, label, initial, group: fxGroup }) => {
     event.preventDefault();
     input.focus();
     setLane(id);
-    const start = touch[id] ?? parameterAt(loop, id, engine?.step ?? 0);
+    const start = touch[id] ?? editedValue(id);
     drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, start };
     input.setPointerCapture(event.pointerId);
   });
@@ -434,11 +521,10 @@ const knobViews = fx.map(({ id, label, initial, group: fxGroup }) => {
 });
 
 function setFxGroup(next: FxGroup): void {
-  if (next !== 'post') releaseLooper();
   group = next;
   byId('fx-drum').setAttribute('aria-pressed', String(group === 'drum'));
   byId('fx-post').setAttribute('aria-pressed', String(group === 'post'));
-  byId('post-tools').hidden = group !== 'post';
+  byId('compressor-tool').hidden = group !== 'post';
   for (const view of knobViews) view.shell.hidden = view.group !== group;
   laneSelect.replaceChildren(...fx.filter(effect => effect.group === group).map(({ id, label }) => {
     const option = document.createElement('option');
@@ -454,18 +540,18 @@ byId('fx-post').addEventListener('click', () => setFxGroup('post'));
 
 laneSelect.addEventListener('change', () => setLane(laneSelect.value as FxId));
 automation.addEventListener('change', () => {
-  if (!automation.checked) loop.manual[lane] = parameterAt(loop, lane, engine?.step ?? 0);
-  loop.enabled[lane] = automation.checked;
+  if (!automation.checked) editPage().manual[lane] = editedValue(lane);
+  editPage().enabled[lane] = automation.checked;
   updateCurve();
 });
 byId('random-fx').addEventListener('click', () => {
-  loop.curves[lane] = randomCurve();
-  loop.enabled[lane] = true;
+  editPage().curves[lane] = randomCurve();
+  editPage().enabled[lane] = true;
   automation.checked = true;
   updateCurve();
 });
 
-function drawGraph(position: number): void {
+function drawGraph(position: number | undefined): void {
   const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
   const dpr = window.devicePixelRatio || 1;
@@ -492,21 +578,24 @@ function drawGraph(position: number): void {
   paint.lineTo(width, height / 2);
   paint.stroke();
 
-  const curve = loop.curves[lane];
+  const curve = editPage().curves[lane];
   paint.beginPath();
   paint.moveTo(0, y(curve[0]));
-  for (let point = 1; point <= POINTS; point++) {
-    paint.lineTo(width * point / POINTS, y(curve[point % POINTS]));
+  for (let point = 1; point < POINTS; point++) {
+    paint.lineTo(width * point / POINTS, y(curve[point]));
   }
-  paint.strokeStyle = loop.enabled[lane] ? '#002fa7' : '#706c63';
+  const next = loop.pages[(selectedPage + 1) % (loop.length / STEPS)];
+  const endpoint = next.enabled[lane] ? next.curves[lane][0] : next.manual[lane];
+  paint.lineTo(width, y(endpoint));
+  paint.strokeStyle = editPage().enabled[lane] ? '#002fa7' : '#706c63';
   paint.lineWidth = 2;
   paint.stroke();
   paint.lineTo(width, height);
   paint.lineTo(0, height);
-  paint.fillStyle = loop.enabled[lane] ? '#002fa713' : '#706c6314';
+  paint.fillStyle = editPage().enabled[lane] ? '#002fa713' : '#706c6314';
   paint.fill();
 
-  if (engine?.running) {
+  if (position !== undefined) {
     const x = width * position / STEPS;
     paint.beginPath();
     paint.moveTo(x, 0);
@@ -524,7 +613,7 @@ function drawGraph(position: number): void {
   }
 }
 
-let drawing: { pointer: number; lane: FxId; last: CurvePoint } | undefined;
+let drawing: { pointer: number; page: Page; lane: FxId; last: CurvePoint } | undefined;
 
 function pointAt(event: PointerEvent): CurvePoint {
   const { left, top, width, height } = canvas.getBoundingClientRect();
@@ -534,10 +623,10 @@ function pointAt(event: PointerEvent): CurvePoint {
   };
 }
 
-function editGraph(id: FxId, from: CurvePoint, to: CurvePoint): void {
-  drawSegment(loop.curves[id], from, to);
-  loop.enabled[id] = true;
-  if (lane === id) automation.checked = true;
+function editGraph(page: Page, id: FxId, from: CurvePoint, to: CurvePoint): void {
+  drawSegment(page.curves[id], from, to);
+  page.enabled[id] = true;
+  if (page === editPage() && lane === id) automation.checked = true;
   updateCurve();
 }
 
@@ -546,14 +635,14 @@ canvas.addEventListener('pointerdown', event => {
   canvas.focus();
   graphKeyboard = false;
   const point = pointAt(event);
-  drawing = { pointer: event.pointerId, lane, last: point };
+  drawing = { pointer: event.pointerId, page: editPage(), lane, last: point };
   canvas.setPointerCapture(event.pointerId);
-  editGraph(lane, point, point);
+  editGraph(drawing.page, lane, point, point);
 });
 canvas.addEventListener('pointermove', event => {
   if (drawing?.pointer !== event.pointerId) return;
   const point = pointAt(event);
-  editGraph(drawing.lane, drawing.last, point);
+  editGraph(drawing.page, drawing.lane, drawing.last, point);
   drawing.last = point;
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
@@ -571,22 +660,30 @@ canvas.addEventListener('keydown', event => {
   if (position !== undefined) graphPoint = clamp(position, 0, POINTS - 1);
   else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     const delta = (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 0.1 : 0.025);
-    const to = { point: graphPoint, value: clamp(loop.curves[lane][graphPoint] + delta, 0, 1) };
-    editGraph(lane, to, to);
+    const to = { point: graphPoint, value: clamp(editPage().curves[lane][graphPoint] + delta, 0, 1) };
+    editGraph(editPage(), lane, to, to);
   } else return;
   event.preventDefault();
   graphKeyboard = true;
   graphDirty = true;
-  setStatus('Шаг ' + (Math.floor(graphPoint / POINTS_PER_STEP) + 1) + ' · ' + formatValue(lane, loop.curves[lane][graphPoint]));
+  setStatus('Шаг ' + (selectedPage * STEPS + Math.floor(graphPoint / POINTS_PER_STEP) + 1) + ' · ' + formatValue(lane, editPage().curves[lane][graphPoint]));
 });
 
 let lastStep = -1;
 
 function frame(): void {
   const running = engine?.running ?? false;
-  const step = engine?.step ?? 0;
-  const position = wrap(step, STEPS);
-  const active = running ? Math.floor(position) : -1;
+  const position = engine?.running ? engine.positionAt(engine.step) : { phase: 0, length: loop.length };
+  const page = locate(position.phase);
+  const nextPlayingPage = running ? page.page : -1;
+  if (nextPlayingPage !== playingPage || position.length !== playingLength) {
+    playingLength = position.length;
+    playingPage = nextPlayingPage;
+    showPages();
+    graphDirty = true;
+  }
+  const visiblePlayhead = playingPage === selectedPage;
+  const active = visiblePlayhead ? Math.floor(page.offset) : -1;
   if (active !== lastStep) {
     heads[lastStep]?.classList.remove('playing');
     heads[active]?.classList.add('playing');
@@ -601,7 +698,7 @@ function frame(): void {
     for (const [id] of touches) recordValue(id, touch[id]!);
   }
   for (const view of knobViews) {
-    const value = touch[view.id] ?? parameterAt(loop, view.id, step);
+    const value = touch[view.id] ?? editedValue(view.id);
     if (value === view.lastValue) continue;
     view.lastValue = value;
     view.dial.style.setProperty('--angle', (value * 270 - 135) + 'deg');
@@ -610,15 +707,46 @@ function frame(): void {
     view.input.value = String(value);
     view.valueLabel.value = formatted;
   }
-  if (running || graphDirty) {
-    drawGraph(position);
+  if (!byId('panel-automation').hidden && (visiblePlayhead || graphDirty)) {
+    drawGraph(visiblePlayhead ? page.offset : undefined);
     graphDirty = false;
   }
   requestAnimationFrame(frame);
 }
 
+const tabs = ['sequence', 'automation', 'scatter'].map(name => ({
+  name,
+  tab: byId<HTMLButtonElement>('tab-' + name),
+  panel: byId('panel-' + name),
+}));
+tabs.forEach(({ tab }, index) => {
+  tab.addEventListener('click', () => {
+    if (tabs[index].name !== 'scatter') releaseLooper();
+    if (tabs[index].name !== 'automation') {
+      for (const { id } of fx) finishTouch(id);
+      drawing = undefined;
+    }
+    tabs.forEach(({ tab, panel }, target) => {
+      tab.setAttribute('aria-selected', String(index === target));
+      tab.tabIndex = index === target ? 0 : -1;
+      panel.hidden = index !== target;
+    });
+    tab.closest('.instrument')?.querySelector('.panel-viewport')?.scrollTo(0, 0);
+    graphDirty = true;
+  });
+  tab.addEventListener('keydown', event => {
+    const target = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+      : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
+      : event.key === 'ArrowRight' ? (index + 1) % tabs.length : undefined;
+    if (target === undefined) return;
+    event.preventDefault();
+    tabs[target].tab.focus();
+    tabs[target].tab.click();
+  });
+});
+
 new ResizeObserver(() => { graphDirty = true; }).observe(canvas);
-showPattern();
+selectPage(0);
 showSelection();
 setFxGroup('drum');
 updateTransport();

@@ -249,3 +249,50 @@ h2 { font-size: clamp(1.25rem, 3vw, 1.75rem); margin: 0; letter-spacing: -.04em;
 @media (min-width: 691px) {
   .transport { justify-content: flex-end; }
 }
+
+.instrument {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-block: max(clamp(8px, 2vh, 24px), env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+}
+.masthead { padding-bottom: .65rem; }
+.masthead h1 { font-size: clamp(2.2rem, 5vw, 4rem); }
+.panel-viewport { min-width: 0; overflow: auto; padding: 3px; overscroll-behavior: contain; }
+.navigation, .page-toolbar, .page-buttons { display: flex; align-items: center; gap: .4rem; }
+.navigation { margin-block: .6rem .45rem; }
+.navigation button[aria-selected='true'] { background: var(--blue); color: var(--paper); border-color: var(--blue); }
+.page-toolbar { flex-wrap: wrap; }
+.page-toolbar label { display: flex; align-items: center; gap: .35rem; font-size: .84rem; }
+.page-toolbar select { padding-inline: .5rem; }
+.page-buttons button { position: relative; min-width: 44px; padding-inline: .35rem; }
+.page-buttons button[aria-pressed='true'] { border-color: var(--blue); color: var(--blue); font-weight: 720; }
+.page-buttons button.is-playing::after {
+  content: '';
+  position: absolute;
+  height: 3px;
+  inset: auto 5px 3px;
+  background: var(--blue);
+}
+#pattern-length.pending { border-color: var(--blue); border-style: dashed; }
+.status { margin-block: .35rem; }
+.effects { border-top: 0; padding-top: 0; }
+.post-tools { border-bottom: 1px solid var(--ink); }
+.compressor-tool { display: inline-flex; gap: .4rem; align-items: center; margin-bottom: .65rem; }
+#duplicate-dialog {
+  max-width: min(390px, calc(100vw - 24px));
+  border: 1px solid var(--ink);
+  padding: 1.15rem;
+  color: var(--ink);
+  background: var(--paper);
+}
+#duplicate-dialog::backdrop { background: #15140f62; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
+#duplicate:disabled, .page-button:disabled { cursor: default; }
+@media (pointer: fine) and (max-height: 850px) {
+  .pad, .row-button { min-height: 34px; }
+}
+@media (max-width: 690px) {
+  .masthead { gap: .45rem; }
+  .navigation button, .transport button { padding-inline: .52rem; }
+}

@@ -3,11 +3,11 @@ import {
   asset, bindParam, BLOCK, constant, decodeSamples, drumFx, getResources, liveDsp, playSample, postFx,
 } from './audio-resources.ts';
 import {
-  fx, kit, parameterAt, pitchCents, STEPS, synthControls, VOICE_SLOTS, wrap,
+  fx, kit, locate, notesAt, parameterAt, pitchCents, synthControls, VOICE_SLOTS,
   type FxId, type KnobValues, type Loop,
 } from './pattern.ts';
 import { Recorder } from './recorder.ts';
-import { Transport } from './transport.ts';
+import { PatternTimeline, Transport } from './transport.ts';
 
 const INTERVAL_MS = 16;
 const LOOKAHEAD = 0.065;
@@ -27,6 +27,7 @@ function stereoProcessor(context: AudioContext, name: string): AudioWorkletNode 
 
 export class AudioEngine {
   private readonly transport = new Transport();
+  private readonly timeline = new PatternTimeline();
   private readonly output: GainNode;
   private readonly recorder: Recorder;
   private readonly run: AudioParam;
@@ -130,6 +131,7 @@ export class AudioEngine {
     const now = this.context.currentTime;
     const at = now + LEAD_IN;
     this.transport.start(at, this.loop.bpm);
+    this.timeline.start(this.loop.length);
     this.nextStep = 0;
     this.nextBlock = this.blockAt(now);
     this.output.gain.cancelScheduledValues(now);
@@ -200,6 +202,16 @@ export class AudioEngine {
     this.compMix.setValueAtTime(Number(this.loop.compressor), this.context.currentTime);
   }
 
+  positionAt(step: number) {
+    return this.timeline.position(step);
+  }
+
+  setLength(): void {
+    if (!this.running) return;
+    this.timeline.changeLength(this.loop.length, Math.max(this.nextStep, Math.floor(this.step) + 1));
+    this.refreshFx();
+  }
+
   setTempo(): void {
     if (!this.running) return;
     const now = this.context.currentTime;
@@ -229,7 +241,7 @@ export class AudioEngine {
     this.nextStep = this.firstFutureStep(now);
     let at = this.transport.timeOf(this.nextStep);
     while (at < horizon) {
-      this.playStep(wrap(this.nextStep, STEPS), this.blockAt(at) * this.blockSeconds);
+      this.playStep(this.timeline.position(this.nextStep).phase, this.blockAt(at) * this.blockSeconds);
       at = this.transport.timeOf(++this.nextStep);
     }
     this.nextBlock = Math.max(this.nextBlock, this.blockAt(now));
@@ -237,8 +249,9 @@ export class AudioEngine {
   }
 
   private playStep(step: number, at: number): void {
-    this.loop.pattern.forEach((row, index) => {
-      const level = row[step] * kit[index].level;
+    const { pattern, offset } = notesAt(this.loop, step);
+    pattern.forEach((row, index) => {
+      const level = row[offset] * kit[index].level;
       if (!level) return;
       const track = this.tracks[index];
       if (this.loop.tracks[index].source === 'synth') {
@@ -261,8 +274,10 @@ export class AudioEngine {
       at = ++this.nextBlock * this.blockSeconds
     ) {
       const step = Math.max(0, this.transport.stepAt(at));
+      const { phase } = this.timeline.position(step);
+      const nextPage = locate(this.timeline.position(Math.floor(step) + 1).phase).page;
       for (const { id } of fx) {
-        const value = this.touch[id] ?? parameterAt(this.loop, id, step);
+        const value = this.touch[id] ?? parameterAt(this.loop, id, phase, nextPage);
         this.parameters[id].setValueAtTime(id === 'pitch' ? pitchCents(value) : value, at);
       }
     }
